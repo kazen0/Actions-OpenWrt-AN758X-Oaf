@@ -256,6 +256,16 @@ CONFIG_PACKAGE_luci-compat=y #for openclash
 CONFIG_PACKAGE_curl=y
 CONFIG_PACKAGE_bash=y
 CONFIG_PACKAGE_htop=y
+# --- MosDNS 域名分流 ---
+CONFIG_PACKAGE_mosdns=y
+CONFIG_PACKAGE_luci-app-mosdns=y
+CONFIG_PACKAGE_luci-i18n-mosdns-zh-cn=y
+CONFIG_PACKAGE_v2ray-geodata=y
+
+# --- SmartDNS 域名加速 ---
+CONFIG_PACKAGE_smartdns=y
+CONFIG_PACKAGE_luci-app-smartdns=y
+CONFIG_PACKAGE_luci-i18n-smartdns-zh-cn=y
 # 让 usb-power(regulator-output) 节点有驱动认领，防止 usb-5v 被
 # regulator late-cleanup 关闭（U 盘开机 ~34s 断电问题，等价 10.6 的防护）
 CONFIG_PACKAGE_kmod-regulator-userspace-consumer=y
