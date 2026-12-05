@@ -282,7 +282,18 @@ CONFIG_PACKAGE_kmod-veth=y
 # CONFIG_PACKAGE_i2c-tools is not set
 EOF
 fi
-
+# ================================================================
+# OpenAppFilter (OAF) 应用过滤
+# 前提：diy-part1.sh 已将 destan19/OpenAppFilter 克隆到
+#       package/custom/OpenAppFilter（根 Makefile 定义子包）
+# luci-app-oaf 通过 select 自动拉起 appfilter + kmod-oaf，
+# 三者与内核同一次构建，规避 struct module section size 不匹配
+# ================================================================
+if [ -f .config ]; then
+  sed -i '/^CONFIG_PACKAGE_luci-app-oaf=/d; /^# CONFIG_PACKAGE_luci-app-oaf is not set/d' .config
+  echo "CONFIG_PACKAGE_luci-app-oaf=y" >> .config
+  echo "✅ OAF: CONFIG_PACKAGE_luci-app-oaf=y 已写入 .config"
+fi
 # Change 默认Luci的主题为Argon
 sed -i 's/+luci-theme-bootstrap/+luci-theme-argon/g; s/default Bootstrap theme/Argon theme/g' feeds/luci/collections/luci-light/Makefile
 
