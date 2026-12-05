@@ -283,6 +283,22 @@ CONFIG_PACKAGE_kmod-veth=y
 EOF
 fi
 
+# ================================================================
+# OpenAppFilter (OAF) 应用过滤 —— 使用 ImmortalWrt 自带源
+# 包名为 luci-app-appfilter，其依赖关系会自动拉起 appfilter 和 kmod-oaf
+# ================================================================
+if [ -f .config ]; then
+  # 启用 LuCI 界面包
+  sed -i '/^CONFIG_PACKAGE_luci-app-appfilter=/d; /^# CONFIG_PACKAGE_luci-app-appfilter is not set/d' .config
+  echo "CONFIG_PACKAGE_luci-app-appfilter=y" >> .config
+  
+  # 显式启用内核模块，作为双重保险（防止依赖链在某些配置下被意外裁剪）
+  sed -i '/^CONFIG_PACKAGE_kmod-oaf=/d; /^# CONFIG_PACKAGE_kmod-oaf is not set/d' .config
+  echo "CONFIG_PACKAGE_kmod-oaf=y" >> .config
+  
+  echo "✅ OAF (ImmortalWrt): luci-app-appfilter + kmod-oaf 已写入 .config"
+fi
+
 # Change 默认Luci的主题为Argon
 sed -i 's/+luci-theme-bootstrap/+luci-theme-argon/g; s/default Bootstrap theme/Argon theme/g' feeds/luci/collections/luci-light/Makefile
 
