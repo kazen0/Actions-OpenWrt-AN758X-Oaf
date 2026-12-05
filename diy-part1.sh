@@ -28,6 +28,7 @@ readonly ADD_LUCKY=false            # luci-app-lucky（DDNS + socat）
 readonly ADD_TAILSCALE=false        # luci-app-tailscale
 readonly ADD_OPENLIST=false         # luci-app-openlist2（alist/openlist 挂载）
 readonly ADD_SMARTDNS=false         # luci-app-smartdns
+readonly ADD_OAF=true               # OpenAppFilter（OAF 应用过滤：luci-app-oaf + appfilter + kmod-oaf）
 
 # ---------------------------------------------------------
 # 插件清单——"开关 + 仓库 + 目录 + 分支"集中在这里
@@ -44,6 +45,7 @@ readonly PKG_LIST=(
   "luci-app-openlist2|${ADD_OPENLIST}|https://github.com/sbwml/luci-app-openlist2|main"
   "luci-app-smartdns|${ADD_SMARTDNS}|https://github.com/pymumu/luci-app-smartdns|master"
   "smartdns|${ADD_SMARTDNS}|https://github.com/pymumu/smartdns|master"
+  "OpenAppFilter|${ADD_OAF}|https://github.com/destan19/OpenAppFilter|master"
 )
 
 log()      { echo "[$(date '+%H:%M:%S')] $*"; }
@@ -270,7 +272,7 @@ endgroup
 
 group "必装插件硬校验"
 # config 里已写 =y 的包都必须出现在索引里，否则 defconfig 会静默剔除
-CRITICAL_PKGS=(luci-app-airoha-npu luci-app-daeuniverse)
+CRITICAL_PKGS=(luci-app-airoha-npu luci-app-daeuniverse luci-app-oaf appfilter kmod-oaf)
 
 [ -f feeds/luci/luci.mk ] || die "feeds/luci/luci.mk 缺失，LuCI app 无法解析"
 
