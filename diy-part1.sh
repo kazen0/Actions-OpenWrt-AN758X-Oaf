@@ -43,7 +43,7 @@ readonly PKG_LIST=(
   "luci-app-tailscale|${ADD_TAILSCALE}|https://github.com/asvow/luci-app-tailscale|main"
   "luci-app-openlist2|${ADD_OPENLIST}|https://github.com/sbwml/luci-app-openlist2|main"
   "luci-app-smartdns|${ADD_SMARTDNS}|https://github.com/pymumu/luci-app-smartdns|master"
-  "smartdns|${ADD_SMARTDNS}|https://github.com/pymumu/smartdns|master"
+  "smartdns|${ADD_SMARTDNS}|https://github.com/pymumu/openwrt-smartdns|master"
 )
 
 log()      { echo "[$(date '+%H:%M:%S')] $*"; }
