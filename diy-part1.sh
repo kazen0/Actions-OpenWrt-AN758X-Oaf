@@ -23,11 +23,11 @@ readonly PKGINFO="tmp/.packageinfo"
 readonly ADD_AIROHA_NPU=true        # luci-app-airoha-npu（Airoha SoC 状态页）
 readonly ADD_PASSWALL=false         # luci-app-passwall（含依赖源）
 readonly ADD_OPENCLASH=false        # luci-app-openclash ⚠ 依赖 Ruby/Rust，编译极慢
-readonly ADD_MOSDNS=false           # luci-app-mosdns + v2ray-geodata
+readonly ADD_MOSDNS=true           # luci-app-mosdns + v2ray-geodata
 readonly ADD_LUCKY=false            # luci-app-lucky（DDNS + socat）
 readonly ADD_TAILSCALE=false        # luci-app-tailscale
 readonly ADD_OPENLIST=false         # luci-app-openlist2（alist/openlist 挂载）
-readonly ADD_SMARTDNS=false         # luci-app-smartdns
+readonly ADD_SMARTDNS=true         # luci-app-smartdns
 
 # ---------------------------------------------------------
 # 插件清单——"开关 + 仓库 + 目录 + 分支"集中在这里
