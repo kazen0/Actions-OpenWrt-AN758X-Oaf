@@ -252,6 +252,20 @@ CONFIG_PACKAGE_yq=y
 #CONFIG_PACKAGE_luci-app-honk=y
 #CONFIG_PACKAGE_luci-app-openclash=y # ==>在workflow step 8里面处理
 CONFIG_PACKAGE_luci-compat=y #for openclash
+# --- OAF (通过 ImmortalWrt 原生源) ---
+CONFIG_PACKAGE_luci-app-appfilter=y
+CONFIG_PACKAGE_kmod-oaf=y
+
+# --- SmartDNS (原生核心 + 手动界面) ---
+CONFIG_PACKAGE_smartdns=y
+CONFIG_PACKAGE_luci-app-smartdns=y
+CONFIG_PACKAGE_luci-i18n-smartdns-zh-cn=y
+
+# --- MosDNS (原生核心 + 手动界面) ---
+CONFIG_PACKAGE_mosdns=y
+CONFIG_PACKAGE_luci-app-mosdns=y
+CONFIG_PACKAGE_luci-i18n-mosdns-zh-cn=y
+CONFIG_PACKAGE_v2ray-geodata=y
 # --- 基础工具 ---
 CONFIG_PACKAGE_curl=y
 CONFIG_PACKAGE_bash=y
