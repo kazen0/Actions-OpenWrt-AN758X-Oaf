@@ -30,11 +30,11 @@ readonly MACHINE_CONFIG="configs/AN758X.config"
 readonly ADD_AIROHA_NPU=true        # luci-app-airoha-npu（Airoha SoC 状态页）
 readonly ADD_PASSWALL=false         # luci-app-passwall（含依赖源）
 readonly ADD_OPENCLASH=false        # luci-app-openclash ⚠ 依赖 Ruby/Rust，编译极慢
-readonly ADD_MOSDNS=false           # luci-app-mosdns + v2ray-geodata
+readonly ADD_MOSDNS=true           # luci-app-mosdns + v2ray-geodata
 readonly ADD_LUCKY=false            # luci-app-lucky（DDNS + socat）
 readonly ADD_TAILSCALE=false        # luci-app-tailscale
 readonly ADD_OPENLIST=false         # luci-app-openlist2（alist/openlist 挂载）
-readonly ADD_SMARTDNS=false         # luci-app-smartdns
+readonly ADD_SMARTDNS=true         # luci-app-smartdns
 
 # FlowCone（eBPF Full-Cone NAT）默认关闭：
 # ⚠ FlowCone 与硬件流表卸载（PPE）互斥——开启 FlowCone 必须关 flow_offloading_hw，
@@ -53,12 +53,10 @@ readonly PKG_LIST=(
     "openwrt-passwall-packages|${ADD_PASSWALL}|https://github.com/xiaorouji/openwrt-passwall-packages|main"
     "openwrt-passwall|${ADD_PASSWALL}|https://github.com/xiaorouji/openwrt-passwall|main"
     "luci-app-mosdns|${ADD_MOSDNS}|https://github.com/sbwml/luci-app-mosdns|v5"
-    "v2ray-geodata|${ADD_MOSDNS}|https://github.com/sbwml/v2ray-geodata|master"
     "luci-app-lucky|${ADD_LUCKY}|https://github.com/sirpdboy/luci-app-lucky|main"
     "luci-app-tailscale|${ADD_TAILSCALE}|https://github.com/asvow/luci-app-tailscale|main"
     "luci-app-openlist2|${ADD_OPENLIST}|https://github.com/sbwml/luci-app-openlist2|main"
     "luci-app-smartdns|${ADD_SMARTDNS}|https://github.com/pymumu/luci-app-smartdns|master"
-    "smartdns|${ADD_SMARTDNS}|https://github.com/pymumu/smartdns|master"
 )
 
 log()      { echo "[$(date '+%H:%M:%S')] $*"; }
