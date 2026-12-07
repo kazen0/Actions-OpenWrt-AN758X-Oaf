@@ -198,6 +198,13 @@ if [ "$ADD_PASSWALL" = "true" ] && [ -d "$PKG_DIR/openwrt-passwall/luci-app-pass
 fi
 
 (( ${#FAILED_PKGS[@]} == 0 )) || die "以下插件克隆失败: ${FAILED_PKGS[*]}"
+# 解决 MosDNS 启动脚本冲突
+# sbwml 的界面包自带了 init.d/mosdns，会与 ImmortalWrt 官方核心包冲突。
+# 界面包只需要网页文件，启动脚本交给官方核心包提供即可。
+if [ -d "$PKG_DIR/luci-app-mosdns" ]; then
+  rm -rf "$PKG_DIR/luci-app-mosdns/root/etc/init.d/mosdns"
+  log "  ✂ 已移除 luci-app-mosdns 自带的冲突启动脚本"
+fi
 
 group "清理重复嵌套目录"
 # 个别仓库会在根目录 + 同名子目录里各放一份，会把扫描打断。
