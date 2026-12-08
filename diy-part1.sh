@@ -200,7 +200,7 @@ fi
 # sbwml 的界面包自带了 init.d/mosdns，会与 ImmortalWrt 官方核心包冲突。
 # 界面包只需要网页文件，启动脚本交给官方核心包提供即可。
 if [ -d "$PKG_DIR/luci-app-mosdns" ]; then
-  rm -rf "$PKG_DIR/luci-app-mosdns/root/etc/init.d/mosdns"
+  find "$PKG_DIR/luci-app-mosdns" -path '*/root/etc/init.d/mosdns' -delete
   log "  ✂ 已移除 luci-app-mosdns 自带的冲突启动脚本"
 fi
 
