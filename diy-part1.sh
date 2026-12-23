@@ -478,6 +478,96 @@ fi
 #git clone --depth=1 -b dev https://github.com/vernesong/OpenClash.git \
 #    feeds/luci/applications/luci-app-openclash
 
+# ================================================================
+# AN7581 / AN7583 内核软 AES / EIP-93 配置兜底（pbs05/ponwrt 必需）
+# pbs05 的 an7581/an7583 config-6.18 均不含 CONFIG_CRYPTO_AES 等项；
+# workflow 的 2.5 / 2.6 步用 env.soc / env.source（小写）做条件判断，
+# 而全局 env 定义的是 SOC / SOURCE（大写）。这里在源码树里幂等补齐，
+# 保证无论条件是否命中，目标 SoC 都拿到与 2.5 / 2.6 完全一致的内核配置。
+# ================================================================
+group "校验并补齐 target/linux/airoha 内核 crypto 配置（pbs05 兼容）"
+inject_kernel_crypto() {
+    local kconf="$1" soc="$2" key got
+    [ -f "$kconf" ] || { log "  ⚠ 未找到 $kconf，跳过 crypto 补齐"; return 0; }
+
+    # 幂等：先剥旧值再追加，rerun / 与 2.5、2.6 步叠加都不重复
+    for key in \
+      CRYPTO_AES CRYPTO_AES_ARM64 CRYPTO_AES_ARM64_BS \
+      CRYPTO_AES_ARM64_CE CRYPTO_AES_ARM64_CE_BLK CRYPTO_AES_ARM64_CE_CCM \
+      CRYPTO_AES_ARM64_NEON_BLK CRYPTO_SIMD \
+      CRYPTO_AUTHENC CRYPTO_CBC CRYPTO_CTR CRYPTO_XTS \
+      CRYPTO_GHASH CRYPTO_GHASH_ARM64_CE CRYPTO_GCM \
+      CRYPTO_HW CRYPTO_DEV_EIP93 \
+      CRYPTO_DEV_EIP93_AES_128_SW_MAX_LEN CRYPTO_DEV_EIP93_GENERIC_SW_MAX_LEN \
+      CRYPTO_USER_API_AEAD CRYPTO_USER_API_HASH CRYPTO_USER_API_SKCIPHER \
+      TCP_CONG_BBR1; do
+        sed -i -e "/^CONFIG_${key}=/d" -e "/^# CONFIG_${key} is not set$/d" "$kconf"
+    done
+    if [ -f target/linux/generic/config-6.18 ]; then
+        sed -i -e '/^CONFIG_TCP_CONG_BBR1=/d' \
+               -e '/^# CONFIG_TCP_CONG_BBR1 is not set$/d' \
+               target/linux/generic/config-6.18
+        echo '# CONFIG_TCP_CONG_BBR1 is not set' >> target/linux/generic/config-6.18
+    fi
+
+    case "$soc" in
+      an7583)
+        cat >> "$kconf" <<'EOF'
+CONFIG_CRYPTO_AES_ARM64=y
+CONFIG_CRYPTO_AES_ARM64_BS=y
+CONFIG_CRYPTO_AES_ARM64_CE=y
+CONFIG_CRYPTO_AES_ARM64_CE_BLK=y
+CONFIG_CRYPTO_AES_ARM64_CE_CCM=y
+CONFIG_CRYPTO_AES_ARM64_NEON_BLK=y
+CONFIG_CRYPTO_AUTHENC=y
+CONFIG_CRYPTO_CBC=y
+CONFIG_CRYPTO_GHASH_ARM64_CE=y
+CONFIG_CRYPTO_HW=y
+CONFIG_CRYPTO_DEV_EIP93=m
+CONFIG_CRYPTO_DEV_EIP93_AES_128_SW_MAX_LEN=512
+CONFIG_CRYPTO_DEV_EIP93_GENERIC_SW_MAX_LEN=256
+CONFIG_CRYPTO_USER_API_AEAD=y
+CONFIG_CRYPTO_USER_API_HASH=y
+CONFIG_CRYPTO_USER_API_SKCIPHER=y
+EOF
+        EXPECT=16
+        ;;
+      an7581)
+        cat >> "$kconf" <<'EOF'
+CONFIG_CRYPTO_AES=y
+CONFIG_CRYPTO_AES_ARM64=y
+CONFIG_CRYPTO_AES_ARM64_BS=y
+CONFIG_CRYPTO_AES_ARM64_NEON_BLK=y
+CONFIG_CRYPTO_SIMD=y
+CONFIG_CRYPTO_CBC=y
+CONFIG_CRYPTO_CTR=y
+CONFIG_CRYPTO_XTS=y
+CONFIG_CRYPTO_GHASH=y
+CONFIG_CRYPTO_GCM=y
+CONFIG_CRYPTO_HW=y
+CONFIG_CRYPTO_DEV_EIP93=m
+CONFIG_CRYPTO_AUTHENC=y
+CONFIG_CRYPTO_DEV_EIP93_AES_128_SW_MAX_LEN=512
+CONFIG_CRYPTO_DEV_EIP93_GENERIC_SW_MAX_LEN=256
+EOF
+        EXPECT=15
+        ;;
+    esac
+    echo '# CONFIG_TCP_CONG_BBR1 is not set' >> "$kconf"
+
+    got=$(grep -cE '^CONFIG_(CRYPTO|TCP_CONG_BBR1)' "$kconf" || true)
+    log "  ✅ $soc crypto 配置已就位: $got / $EXPECT 条 ($kconf)"
+    [ "$got" -ge "$EXPECT" ] || die "$soc crypto 配置注入不完整"
+}
+
+case "${SOC:-}" in
+  an7583) inject_kernel_crypto target/linux/airoha/an7583/config-6.18 an7583 ;;
+  an7581) inject_kernel_crypto target/linux/airoha/an7581/config-6.18 an7581 ;;
+  "")     log "  ⚠ 未收到 SOC 环境变量，跳过 crypto 补齐（请核对 workflow 2.5/2.6 日志）" ;;
+  *)      log "  ⚠ 未知 SOC=${SOC}，跳过 crypto 补齐" ;;
+esac
+endgroup
+
 group "重建包索引"
 # 必须连 stamp 一起删：prepare-tmpinfo 有 scan_unchanged 优化，
 # stamp 不删的话索引不会真正重建
