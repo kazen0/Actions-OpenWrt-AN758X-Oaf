@@ -574,6 +574,9 @@ endgroup
 # 旧路径 $(TOPDIR)/feeds/packages/lang/rust/rust-package.mk，make 会报
 # "No such file or directory"。切到 buildroot 自带的 include/rust-package.mk，
 # 并覆盖默认 --offline（这两个包没有 vendor tarball，需要联网拉 crates）。
+# ⚠ CARGO_PKG_ARGS 必须紧接在 include 之后、$(eval $(call BuildPackage,...))
+#   之前覆盖：BuildPackage 在 eval 时就把 Build/Compile 展开固化成命令文本，
+#   写在 Makefile 末尾太晚，--offline 会残留导致 cargo 找不到 crates。
 # 工具链开关由 diy-part2.sh 在 .config 中启用（CONFIG_RUST_TOOLCHAIN_PREBUILT）。
 # ================================================================
 group "适配 PON Rust 包（packages feed 移除 lang/rust）"
@@ -585,16 +588,17 @@ for mk in ("feeds/pon_userspace/airoha-pon-daemons/Makefile",
     try:
         s = open(mk, encoding="utf-8").read()
     except FileNotFoundError:
-        log_msg = "  ⊘ 未找到 " + mk
-        print(log_msg)
+        print("  ⊘ 未找到", mk)
         continue
     s = s.replace("include $(TOPDIR)/feeds/packages/lang/rust/rust-package.mk",
                   "include $(INCLUDE_DIR)/rust-package.mk")
     s = re.sub(r"^PKG_BUILD_DEPENDS:=rust/host$", "PKG_BUILD_DEPENDS:=", s, flags=re.M)
-    if "CARGO_PKG_ARGS:=--locked" not in s:
-        s = s.rstrip("\n") + "\n\nCARGO_PKG_ARGS:=--locked\n"
+    # 幂等：先清掉旧位置（末尾）的覆盖行，统一插在 include 之后
+    s = re.sub(r"^CARGO_PKG_ARGS:=--locked[ \t]*\n?", "", s, flags=re.M)
+    s = s.replace("include $(INCLUDE_DIR)/rust-package.mk",
+                  "include $(INCLUDE_DIR)/rust-package.mk\nCARGO_PKG_ARGS:=--locked", 1)
     open(mk, "w", encoding="utf-8").write(s)
-    print("  ✅ 已适配 Rust 构建:", mk)
+    print("  ✅ 已适配 Rust 构建（include 后取消 --offline）:", mk)
 PY
 else
     log "  ⚠ 未找到 include/rust-package.mk，跳过 PON Rust 适配"
