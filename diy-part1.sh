@@ -568,6 +568,39 @@ case "${SOC:-}" in
 esac
 endgroup
 
+# ================================================================
+# 适配 openwrt/packages 2026-12-16 移除 lang/rust（pbs05/ponwrt 必需）
+# feeds/pon_userspace 的 airoha-pon-daemons / airoha-ponctl 仍 include
+# 旧路径 $(TOPDIR)/feeds/packages/lang/rust/rust-package.mk，make 会报
+# "No such file or directory"。切到 buildroot 自带的 include/rust-package.mk，
+# 并覆盖默认 --offline（这两个包没有 vendor tarball，需要联网拉 crates）。
+# 工具链开关由 diy-part2.sh 在 .config 中启用（CONFIG_RUST_TOOLCHAIN_PREBUILT）。
+# ================================================================
+group "适配 PON Rust 包（packages feed 移除 lang/rust）"
+if [ -f include/rust-package.mk ]; then
+    python3 - <<'PY'
+import re
+for mk in ("feeds/pon_userspace/airoha-pon-daemons/Makefile",
+           "feeds/pon_userspace/airoha-ponctl/Makefile"):
+    try:
+        s = open(mk, encoding="utf-8").read()
+    except FileNotFoundError:
+        log_msg = "  ⊘ 未找到 " + mk
+        print(log_msg)
+        continue
+    s = s.replace("include $(TOPDIR)/feeds/packages/lang/rust/rust-package.mk",
+                  "include $(INCLUDE_DIR)/rust-package.mk")
+    s = re.sub(r"^PKG_BUILD_DEPENDS:=rust/host$", "PKG_BUILD_DEPENDS:=", s, flags=re.M)
+    if "CARGO_PKG_ARGS:=--locked" not in s:
+        s = s.rstrip("\n") + "\n\nCARGO_PKG_ARGS:=--locked\n"
+    open(mk, "w", encoding="utf-8").write(s)
+    print("  ✅ 已适配 Rust 构建:", mk)
+PY
+else
+    log "  ⚠ 未找到 include/rust-package.mk，跳过 PON Rust 适配"
+fi
+endgroup
+
 group "重建包索引"
 # 必须连 stamp 一起删：prepare-tmpinfo 有 scan_unchanged 优化，
 # stamp 不删的话索引不会真正重建

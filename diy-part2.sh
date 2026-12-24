@@ -300,6 +300,28 @@ CONFIG_PACKAGE_kmod-veth=y
 EOF
 fi
 
+# ================================================================
+# 启用 buildroot 内置 Rust 工具链（prebuilt）
+# openwrt/packages 于 2026-12-16 删除 lang/rust（rust/host 不再存在），
+# 而 feeds/pon_userspace 的 airoha-pon-daemons / airoha-ponctl 及
+# feeds/packages 的 smartdns 等包仍需要 Rust 编译器。
+# 必须在 defconfig 前写好，由 make defconfig 保留这些 Kconfig 符号。
+# ================================================================
+if [ -f .config ]; then
+  sed -i -E '/^#? ?CONFIG_(DEVEL|RUST_TOOLCHAINOPTS|RUST_TOOLCHAIN_(NONE|PREBUILT|BUILD|HOST)|USE_RUST_(PREBUILT|BUILD|HOST|TOOLCHAIN))(=y| is not set)$/d' .config
+  cat >> .config <<'EOF'
+
+# ==== buildroot Rust toolchain (packages feed removed rust/host) ====
+CONFIG_DEVEL=y
+CONFIG_RUST_TOOLCHAINOPTS=y
+CONFIG_RUST_TOOLCHAIN_PREBUILT=y
+CONFIG_USE_RUST_PREBUILT=y
+CONFIG_USE_RUST_TOOLCHAIN=y
+# CONFIG_RUST_TOOLCHAIN_NONE is not set
+EOF
+  echo "✅ [rust] 已启用 buildroot 内置 Rust 工具链（prebuilt）"
+fi
+
 # Change 默认Luci的主题为Argon
 sed -i 's/+luci-theme-bootstrap/+luci-theme-argon/g; s/default Bootstrap theme/Argon theme/g' feeds/luci/collections/luci-light/Makefile
 
