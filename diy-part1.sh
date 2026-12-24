@@ -578,6 +578,10 @@ endgroup
 #   之前覆盖：BuildPackage 在 eval 时就把 Build/Compile 展开固化成命令文本，
 #   写在 Makefile 末尾太晚，--offline 会残留导致 cargo 找不到 crates。
 # 工具链开关由 diy-part2.sh 在 .config 中启用（CONFIG_RUST_TOOLCHAIN_PREBUILT）。
+# ⚠ 新 buildroot 默认 CONFIG_RUST_PREFER_DYNAMIC=y，Rust 二进制动态链接
+#   libstd-<hash>.so；这两个包的 DEPENDS 仍用旧宏 $(RUST_ARCH_DEPENDS)，
+#   不会拉入 libstd-rust，打包时 APK 依赖检查会报 missing dependencies。
+#   改用新宏 $(RUST_PKG_DEPENDS)（含 +RUST_PREFER_DYNAMIC:libstd-rust）。
 # ================================================================
 group "适配 PON Rust 包（packages feed 移除 lang/rust）"
 if [ -f include/rust-package.mk ]; then
@@ -593,12 +597,13 @@ for mk in ("feeds/pon_userspace/airoha-pon-daemons/Makefile",
     s = s.replace("include $(TOPDIR)/feeds/packages/lang/rust/rust-package.mk",
                   "include $(INCLUDE_DIR)/rust-package.mk")
     s = re.sub(r"^PKG_BUILD_DEPENDS:=rust/host$", "PKG_BUILD_DEPENDS:=", s, flags=re.M)
+    s = s.replace("DEPENDS:=$(RUST_ARCH_DEPENDS)", "DEPENDS:=$(RUST_PKG_DEPENDS)")
     # 幂等：先清掉旧位置（末尾）的覆盖行，统一插在 include 之后
     s = re.sub(r"^CARGO_PKG_ARGS:=--locked[ \t]*\n?", "", s, flags=re.M)
     s = s.replace("include $(INCLUDE_DIR)/rust-package.mk",
                   "include $(INCLUDE_DIR)/rust-package.mk\nCARGO_PKG_ARGS:=--locked", 1)
     open(mk, "w", encoding="utf-8").write(s)
-    print("  ✅ 已适配 Rust 构建（include 后取消 --offline）:", mk)
+    print("  ✅ 已适配 Rust 构建（include 后取消 --offline，补齐 libstd-rust 运行时依赖）:", mk)
 PY
 else
     log "  ⚠ 未找到 include/rust-package.mk，跳过 PON Rust 适配"
