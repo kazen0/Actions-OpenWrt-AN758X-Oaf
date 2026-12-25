@@ -479,6 +479,29 @@ fi
 #    feeds/luci/applications/luci-app-openclash
 
 # ================================================================
+# 锁定已验证的内核与 AN758x 平台基线（r0-81e6efe / 6.18.60）
+# 新基线 6.18.67 + 新 DTB 在 Nokia XG-040G-MF 上 bootm 后内核早期挂死：
+# 恢复页 iminfo 全通过、bootm 无任何 U-Boot 报错、约 1 分钟内触发重启回落旧固件。
+# 仅回退 target/linux/generic 与 target/linux/airoha，保留 pbs05 用户态与 feeds。
+# 若需恢复新内核，删除本段即可（inject_kernel_crypto 幂等兼容两种基线）。
+# ================================================================
+group "锁定内核与平台基线 81e6efe（已验证可启动）"
+pin_kernel_baseline() {
+    local base="81e6efe"
+    if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+        log "  拉取已验证基线 commit $base ..."
+        git fetch --no-tags --depth=1 origin "$base" \
+          || git fetch --no-tags origin "$base" \
+          || git fetch --no-tags --unshallow origin
+    fi
+    git cat-file -e "${base}^{commit}" || die "无法获取基线 commit $base"
+    git checkout "$base" -- target/linux/generic target/linux/airoha
+    log "  ✅ 已锁定 target/linux/generic + target/linux/airoha @ $base"
+}
+pin_kernel_baseline
+endgroup
+
+# ================================================================
 # AN7581 / AN7583 内核软 AES / EIP-93 配置兜底（pbs05/ponwrt 必需）
 # pbs05 的 an7581/an7583 config-6.18 均不含 CONFIG_CRYPTO_AES 等项；
 # workflow 的 2.5 / 2.6 步用 env.soc / env.source（小写）做条件判断，
